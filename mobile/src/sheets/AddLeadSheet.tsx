@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { Check, ChevronDown, ChevronLeft, Copy, MapPin, ScanLine, Send, UserPlus } from 'lucide-react-native';
+import { Check, ChevronDown, ChevronLeft, Copy, MapPin, ScanLine, Send, Store, UserPlus } from 'lucide-react-native';
 
 import { Button } from '@/components/Button';
 import { Chip, SegmentedTabs } from '@/components/controls';
 import { FieldLabel, NotesField, PhoneField, TextField } from '@/components/fields';
 import { QrPlaceholder, WhatsAppGlyph } from '@/components/glyphs';
+import { PickerSheet } from '@/components/PickerSheet';
 import { PressableScale } from '@/components/PressableScale';
 import { Card, IconTile, layout } from '@/components/primitives';
 import { Sheet, SheetCloseButton, SheetFooter, SheetGrabber } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { STORE } from '@/config/roles';
 import { PURCHASE_OPTIONS } from '@/data/leads';
+import { LOCATION_FILTERS } from '@/data/locations';
 import { sendReviewRequest, type ReviewChannel } from '@/services/feedback';
 import { useAppStore } from '@/state/store';
 import { colors, leading, radius, type } from '@/theme/tokens';
@@ -25,6 +27,13 @@ type ShareMode = 'qr' | 'message';
  * "Add a lead" → "Request a review". Saving the form moves the same sheet to
  * the review step; the back arrow returns to the form.
  */
+/** Stores a lead can be added to, named the way the app shows them. */
+const STORE_OPTIONS = LOCATION_FILTERS.store.map((s) => {
+  const area = s.name.split('— ').at(-1) ?? s.name;
+  const name = `${STORE.brand} — ${area}`;
+  return { id: name, title: name, subtitle: s.address };
+});
+
 export function AddLeadSheet() {
   const { open, step } = useAppStore((s) => s.addLead);
   const setStep = useAppStore((s) => s.setAddLeadStep);
@@ -40,6 +49,9 @@ export function AddLeadSheet() {
   const [shareMode, setShareMode] = useState<ShareMode>('qr');
   const [copied, setCopied] = useState(false);
   const [sending, setSending] = useState<ReviewChannel | null>(null);
+  const activeStore = useAppStore((s) => s.activeStore);
+  const setActiveStore = useAppStore((s) => s.setActiveStore);
+  const [storePickerOpen, setStorePickerOpen] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
   const [sentVia, setSentVia] = useState<ReviewChannel>('whatsapp');
 
@@ -182,10 +194,15 @@ export function AddLeadSheet() {
             </Text>
 
             <View style={{ height: 20 }} />
-            <Pressable accessibilityRole="button" accessibilityLabel={`Store: ${STORE.locationName}`} style={styles.storeSelect}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Store: ${activeStore}. Change store`}
+              onPress={() => setStorePickerOpen(true)}
+              style={({ pressed }) => [styles.storeSelect, pressed && { borderColor: colors.primaryAccent }]}
+            >
               <MapPin size={18} color={colors.primaryAccent} strokeWidth={2} />
               <Text size={type.callout} weight={600} color={colors.textPrimary} numberOfLines={1} style={layout.flex1}>
-                {STORE.locationName}
+                {activeStore}
               </Text>
               <ChevronDown size={16} color={colors.textTertiary} strokeWidth={2.2} />
             </Pressable>
@@ -303,6 +320,15 @@ export function AddLeadSheet() {
           <Button label="Save & Collect Feedback" onPress={() => setStep('review')} />
         )}
       </SheetFooter>
+      <PickerSheet
+        visible={storePickerOpen}
+        title="Choose a store"
+        options={STORE_OPTIONS}
+        value={activeStore}
+        icon={<Store size={18} color={colors.primaryAccent} strokeWidth={2} />}
+        onSelect={setActiveStore}
+        onClose={() => setStorePickerOpen(false)}
+      />
     </Sheet>
   );
 }
@@ -313,6 +339,7 @@ function shareText(mode: ShareMode) {
 
 /** Success state after a review request is sent. */
 function SentConfirmation({ channel }: { channel: ReviewChannel }) {
+  const activeStore = useAppStore((s) => s.activeStore);
   const via = channel === 'whatsapp' ? 'WhatsApp' : 'SMS';
   return (
     <View style={styles.sent} accessibilityLiveRegion="polite">
@@ -328,7 +355,7 @@ function SentConfirmation({ channel }: { channel: ReviewChannel }) {
       <View style={styles.sentDetails}>
         <DetailRow label="Sent via" value={via} />
         <DetailRow label="Review link" value={STORE.reviewLink.replace('https://', '')} />
-        <DetailRow label="Store" value={STORE.locationName} last />
+        <DetailRow label="Store" value={activeStore} last />
       </View>
     </View>
   );

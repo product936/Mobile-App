@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { ROLE_CONFIGS, type Role, type RoleConfig } from '@/config/roles';
+import { ROLE_CONFIGS, STORE, type Role, type RoleConfig } from '@/config/roles';
 import { SEED_LEAD_CALLS, SEED_NOTE_VERSIONS, type DateRange } from '@/data/content';
 import { LEADS, type Lead, type LeadSourceFilter, type LeadStatusFilter } from '@/data/leads';
 import { EMPTY_SELECTION, toggleSelection, type LocationSelection } from '@/lib/format';
@@ -12,7 +12,7 @@ import type { FilterLevel } from '@/data/locations';
 
 export type AddLeadStep = 'form' | 'review' | 'sent';
 
-export type SheetName = 'location' | 'date' | 'source' | 'status' | 'reviewFilter' | 'support' | 'upload' | null;
+export type SheetName = 'brand' | 'location' | 'date' | 'source' | 'status' | 'reviewFilter' | 'support' | 'upload' | null;
 
 export type ReviewFilters = {
   ratingMin: number;
@@ -42,6 +42,11 @@ type AppState = {
   role: Role | null;
   setPhone: (phone: string) => void;
   signIn: (role: Role, access?: Access) => void;
+  /** The sub-brand shown in the Home header, and the store new leads are added to. */
+  activeBrand: string;
+  setActiveBrand: (name: string) => void;
+  activeStore: string;
+  setActiveStore: (name: string) => void;
   /** What the signed-in account can open. */
   access: Access;
   /** Features this user has asked their admin to turn on. */
@@ -126,6 +131,10 @@ export const useAppStore = create<AppState>((set) => ({
   role: null,
   setPhone: (phone) => set({ phone }),
   signIn: (role, access = FULL_ACCESS) => set({ role, access }),
+  activeBrand: STORE.brand,
+  setActiveBrand: (activeBrand) => set({ activeBrand }),
+  activeStore: STORE.locationName,
+  setActiveStore: (activeStore) => set({ activeStore }),
   access: FULL_ACCESS,
   accessRequested: [],
   markAccessRequested: (feature) =>
@@ -135,6 +144,8 @@ export const useAppStore = create<AppState>((set) => ({
       role: null,
       access: FULL_ACCESS,
       accessRequested: [],
+      activeBrand: STORE.brand,
+      activeStore: STORE.locationName,
       phone: '',
       ...initialFilters,
       ...initialOverlays,
