@@ -6,6 +6,7 @@ Clickable preview (always the latest version): https://claude.ai/artifact/MyroQ1
 
 ## Unreleased
 
+- **Working brand and store switchers** ([#15](https://github.com/product936/Mobile-App/pull/15)): the brand pill on Home now opens a "Switch brand" sheet listing the sub-brands with their store counts, and the pill only takes the width its name needs (capped for long names). The store field in Add a lead opens a "Choose a store" sheet with the other locations and their addresses.
 - **Search on Leads** ([#14](https://github.com/product936/Mobile-App/pull/14)): a search bar under the Leads title finds leads by name or number and works together with the existing filters. Masked missed-call numbers can only be found by the digits they show.
 - **Simpler review replies** ([#13](https://github.com/product936/Mobile-App/pull/13)): the AI reply sheet no longer has Regenerate. The manual reply box is now just the input, with the character count inside it, and Cancel / Post reply. The Draft with AI button has a larger icon.
 - **Three AI reply options** ([#12](https://github.com/product936/Mobile-App/pull/12)): "Draft with AI" now opens a sheet with the review at the top and three AI replies below it (Warm, Professional, Short). Pick one, edit it in place, and post it, 

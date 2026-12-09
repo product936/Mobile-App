@@ -25,7 +25,7 @@ import { PressableScale } from '@/components/PressableScale';
 import { Card, IconTile, StatDivider, layout } from '@/components/primitives';
 import { Screen, ScrollBody, Spacer } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { STORE } from '@/config/roles';
+import { BRANDS } from '@/data/brands';
 import { isKarnatakaOnly } from '@/lib/format';
 import { useAppStore, useCanUse, useRoleConfig } from '@/state/store';
 import { colors, radius, shadows, type } from '@/theme/tokens';
@@ -37,6 +37,9 @@ export default function HomeScreen() {
   const setLeadStatus = useAppStore((s) => s.setLeadStatus);
   const openAddLead = useAppStore((s) => s.openAddLead);
   const showEmpty = isKarnatakaOnly(selection, all);
+  const openSheet = useAppStore((s) => s.openSheet);
+  const brandName = useAppStore((s) => s.activeBrand);
+  const brand = BRANDS.find((b) => b.name === brandName) ?? BRANDS[0];
   // "Needs you now" is about replying to reviews, so it is left out without access to Reviews.
   const canReviews = useCanUse('reviews');
 
@@ -53,18 +56,25 @@ export default function HomeScreen() {
     <Screen>
       <ScrollBody>
         <View style={[layout.row, { gap: 10 }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${STORE.brand}, ${STORE.storeCount} stores`} style={styles.storePill}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${brand.name}, ${brand.stores} stores. Switch brand`}
+            onPress={() => openSheet('brand')}
+            style={({ pressed }) => [styles.storePill, pressed && { backgroundColor: colors.surfaceBase }]}
+          >
             <Truck size={16} color={colors.primaryAccent} strokeWidth={2} />
-            <Text size={type.subhead} weight={600} color={colors.textPrimary} numberOfLines={1} style={layout.flex1}>
-              {STORE.brand}
+            {/* The pill hugs the name, up to the width "Tata Commercial Vehicle" needs; longer names end in "…". */}
+            <Text size={type.subhead} weight={600} color={colors.textPrimary} numberOfLines={1} style={styles.brandName}>
+              {brand.name}
             </Text>
             <View style={styles.countBubble}>
               <Text size={11} weight={700} color={colors.primaryAccent} lineHeight={1.1}>
-                {STORE.storeCount}
+                {brand.stores}
               </Text>
             </View>
             <ChevronDown size={15} color={colors.textTertiary} strokeWidth={2.2} />
           </Pressable>
+          <View style={layout.flex1} />
           <HeaderActions />
         </View>
 
@@ -238,8 +248,9 @@ function Metric({ Icon, value, label, tone }: { Icon: LucideIcon; value: string;
 }
 
 const styles = StyleSheet.create({
+  brandName: { flexShrink: 1, maxWidth: 172 },
   storePill: {
-    flex: 1,
+    flexShrink: 1,
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
